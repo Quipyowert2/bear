@@ -20,6 +20,9 @@
 #include "audio/class_export.hpp"
 #include <vector>
 
+#include <boost/thread.hpp>
+#include <boost/thread/mutex.hpp>
+
 namespace bear
 {
   namespace audio
@@ -98,6 +101,8 @@ namespace bear
     private:
       /** \brief The channel in which this sample is played. */
       int m_channel;
+
+      boost::mutex m_mutex;
 
       /** \brief The sound of which we are a sample. */
       const sdl_sound* m_sound;

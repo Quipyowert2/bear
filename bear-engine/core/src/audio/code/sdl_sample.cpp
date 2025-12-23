@@ -24,6 +24,9 @@
 #include <cmath>
 #include <limits>
 
+#include <boost/thread.hpp>
+#include <boost/thread/mutex.hpp>
+
 /*----------------------------------------------------------------------------*/
 /**
  * \brief Constructor.
@@ -184,6 +187,7 @@ void bear::audio::sdl_sample::resume()
  */
 void bear::audio::sdl_sample::stop()
 {
+  boost::mutex::scoped_lock lock(m_mutex);
   if ( m_channel != -1 )
     Mix_HaltChannel( m_channel );
 
@@ -497,6 +501,7 @@ void bear::audio::sdl_sample::global_add_channel()
  */
 void bear::audio::sdl_sample::finished()
 {
+  boost::mutex::scoped_lock lock(m_mutex);
   CLAW_PRECOND( m_channel >= 0 );
 
   if ( !Mix_UnregisterAllEffects(m_channel) )
