@@ -21,6 +21,7 @@
 #include <string>
 
 #include "audio/class_export.hpp"
+#include <boost/thread/mutex.hpp>
 
 namespace bear
 {
@@ -101,6 +102,12 @@ namespace bear
     private:
       /** \brief All sounds. */
       std::map<std::string, sound*> m_sounds;
+
+      struct
+      {
+        /* This mutex is locked when accessing m_current_music or m_muted_musics */
+        boost::mutex music;
+      } m_mutex;
 
       /** \brief Ears position. */
       claw::math::coordinate_2d<double> m_ears_position;

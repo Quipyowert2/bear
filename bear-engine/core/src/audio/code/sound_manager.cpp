@@ -21,6 +21,9 @@
 #include <fstream>
 #include <vector>
 
+#include <boost/thread.hpp>
+#include <boost/thread/mutex.hpp>
+
 /*----------------------------------------------------------------------------*/
 bool bear::audio::sound_manager::s_initialized = false;
 
@@ -211,18 +214,20 @@ std::size_t bear::audio::sound_manager::play_music
 void bear::audio::sound_manager::stop_music( std::size_t id, double fadeout )
 {
   sample* m(NULL);
+  {
+    boost::mutex::scoped_lock lock(m_mutex.music);
 
-  if ( m_current_music != NULL )
-    if ( m_current_music->get_id() == id )
-      m = m_current_music;
+    if ( m_current_music != NULL )
+      if ( m_current_music->get_id() == id )
+        m = m_current_music;
 
-  muted_music_list::const_iterator it;
+    muted_music_list::const_iterator it;
 
-  for (it=m_muted_musics.begin(); (m==NULL) && (it!=m_muted_musics.end());
-       ++it)
-    if (it->first->get_id() == id )
-      m = it->first;
-
+    for (it=m_muted_musics.begin(); (m==NULL) && (it!=m_muted_musics.end());
+        ++it)
+      if (it->first->get_id() == id )
+        m = it->first;
+  }
   if ( m != NULL )
     // calls sample_finished()
     m->stop(fadeout);
@@ -356,6 +361,7 @@ bool bear::audio::sound_manager::sound_exists(const std::string& name) const
  */
 void bear::audio::sound_manager::sample_finished( sample* s )
 {
+  boost::mutex::scoped_lock lock(m_mutex.music);
   std::map<sample*, bool>::iterator it;
   bool do_delete(false);
 
