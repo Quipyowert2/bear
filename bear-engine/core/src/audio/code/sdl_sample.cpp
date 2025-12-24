@@ -187,11 +187,18 @@ void bear::audio::sdl_sample::resume()
  */
 void bear::audio::sdl_sample::stop()
 {
-  boost::mutex::scoped_lock lock(m_mutex);
-  if ( m_channel != -1 )
-    Mix_HaltChannel( m_channel );
+  int channel = -1;
+  {
+    boost::mutex::scoped_lock lock(m_mutex);
+    channel = m_channel;
+  }
+  if ( channel != -1 )
+    Mix_HaltChannel( channel );
 
-  m_channel = -1;
+  {
+    boost::mutex::scoped_lock lock(m_mutex);
+    m_channel = -1;
+  }
 
   sample_finished();
 } // sdl_sample::stop()
@@ -407,23 +414,36 @@ void bear::audio::sdl_sample::volume
  */
 void bear::audio::sdl_sample::inside_play()
 {
-  if ( m_channel != -1 )
+  int old_channel = -1;
+
+  {
+    boost::mutex::scoped_lock lock(m_mutex);
+    old_channel = m_channel;
+  }
+  if ( old_channel != -1 )
     stop();
 
   if ( m_sound != NULL )
-    m_channel = m_sound->play(m_effect.get_loops());
+    old_channel = m_sound->play(m_effect.get_loops());
 
-  if ( m_channel != -1 )
-    {
-      set_playing();
+  {
+    boost::mutex::scoped_lock lock(m_mutex);
+    m_channel = old_channel;
+    if ( m_channel != -1 )
+      {
+        set_playing();
 
-      global_add_channel();
-      Mix_Volume
-        ( m_channel,
-          (int)(m_sound->get_manager().get_volume(this) * MIX_MAX_VOLUME) );
+        global_add_channel();
+        Mix_Volume
+          ( m_channel,
+            (int)(m_sound->get_manager().get_volume(this) * MIX_MAX_VOLUME) );
 
-      inside_set_effect();
-    }
+      }
+  }
+  if (old_channel != -1)
+  {
+    inside_set_effect();
+  }
 } // sdl_sample::inside_play()
 
 /*----------------------------------------------------------------------------*/
