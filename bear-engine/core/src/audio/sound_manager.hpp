@@ -136,7 +136,7 @@ namespace bear
 
       /** \brief The unit of the measures applied in the computation of the
           distances for the sound effects. */
-      double m_distance_unit;
+      std::atomic<double> m_distance_unit;
 
       /** \brief Tell if the sound system is initialized. */
       static bool s_initialized;
