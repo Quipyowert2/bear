@@ -167,8 +167,13 @@ void bear::audio::sdl_sample::play( const sound_effect& effect )
  */
 void bear::audio::sdl_sample::pause()
 {
-  if ( m_channel != -1 )
-    Mix_Pause( m_channel );
+  int channel = -1;
+  {
+    boost::mutex::scoped_lock lock(m_mutex);
+    channel = m_channel;
+  }
+  if ( channel != -1 )
+    Mix_Pause( channel );
 } // sdl_sample::pause()
 
 /*----------------------------------------------------------------------------*/
@@ -177,8 +182,13 @@ void bear::audio::sdl_sample::pause()
  */
 void bear::audio::sdl_sample::resume()
 {
-  if ( m_channel != -1 )
-    Mix_Resume( m_channel );
+  int channel = -1;
+  {
+    boost::mutex::scoped_lock lock(m_mutex);
+    channel = m_channel;
+  }
+  if ( channel != -1 )
+    Mix_Resume( channel );
 } // sdl_sample::resume()
 
 /*----------------------------------------------------------------------------*/
