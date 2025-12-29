@@ -63,7 +63,7 @@ namespace bear
 
       void
       set_ears_position( const claw::math::coordinate_2d<double>& position );
-      const claw::math::coordinate_2d<double>& get_ears_position() const;
+      const claw::math::coordinate_2d<double> get_ears_position() const;
 
       void set_sound_volume( double v );
       void set_music_volume( double v );
@@ -107,6 +107,7 @@ namespace bear
       {
         /* This mutex is locked when accessing m_current_music or m_muted_musics */
         boost::mutex music;
+        mutable boost::mutex ears; /* locked when accessing m_ears_position */
       } m_mutex;
 
       /** \brief Ears position. */

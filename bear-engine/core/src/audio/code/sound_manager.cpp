@@ -263,6 +263,7 @@ void bear::audio::sound_manager::stop_all_musics( double fadeout )
 void bear::audio::sound_manager::set_ears_position
 ( const claw::math::coordinate_2d<double>& position )
 {
+  boost::mutex::scoped_lock lock(m_mutex.ears);
   m_ears_position = position;
 } // sound_manager::set_ears_position()
 
@@ -270,9 +271,10 @@ void bear::audio::sound_manager::set_ears_position
 /**
  * \brief Get the position of the ears.
  */
-const claw::math::coordinate_2d<double>&
+const claw::math::coordinate_2d<double>
 bear::audio::sound_manager::get_ears_position() const
 {
+  boost::mutex::scoped_lock lock(m_mutex.ears);
   return m_ears_position;
 } // sound_manager::get_ears_position()
 
