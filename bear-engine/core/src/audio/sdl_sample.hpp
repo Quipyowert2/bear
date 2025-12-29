@@ -102,7 +102,7 @@ namespace bear
       /** \brief The channel in which this sample is played. */
       int m_channel;
 
-      boost::mutex m_mutex;
+      mutable boost::mutex m_mutex;
 
       /** \brief The sound of which we are a sample. */
       const sdl_sound* m_sound;

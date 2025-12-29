@@ -363,30 +363,36 @@ bool bear::audio::sound_manager::sound_exists(const std::string& name) const
  */
 void bear::audio::sound_manager::sample_finished( sample* s )
 {
-  boost::mutex::scoped_lock lock(m_mutex.music);
-  std::map<sample*, bool>::iterator it;
-  bool do_delete(false);
+  sound_effect effect;
+  bool apply = false;
+  {
+    boost::mutex::scoped_lock lock(m_mutex.music);
+    std::map<sample*, bool>::iterator it;
+    bool do_delete(false);
 
-  it = m_samples.find(s);
-  if ( it==m_samples.end() )
-    do_delete = it->second;
+    it = m_samples.find(s);
+    if ( it==m_samples.end() )
+      do_delete = it->second;
 
-  if ( do_delete )
-    delete s; // will call sample_deleted()
+    if ( do_delete )
+      delete s; // will call sample_deleted()
 
-  if ( s == m_current_music )
-    {
-      if ( m_muted_musics.empty() )
-        m_current_music = NULL;
-      else
-        {
-          m_current_music = m_muted_musics.front().first;
-          m_current_music->set_effect( m_muted_musics.front().second );
-          m_muted_musics.pop_front();
-        }
-    }
-  else
-    remove_muted_music(s);
+    if ( s == m_current_music )
+      {
+        if ( m_muted_musics.empty() )
+          m_current_music = NULL;
+        else
+          {
+            effect = m_muted_musics.front().second;
+            apply = true;
+            m_muted_musics.pop_front();
+          }
+      }
+    else
+      remove_muted_music(s);
+  }
+  if (apply)
+    s->set_effect(effect);
 } // sound_manager::sample_finished()
 
 /*----------------------------------------------------------------------------*/

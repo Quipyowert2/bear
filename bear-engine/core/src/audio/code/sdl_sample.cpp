@@ -227,6 +227,7 @@ void bear::audio::sdl_sample::stop( double d )
  */
 bear::audio::sound_effect bear::audio::sdl_sample::get_effect() const
 {
+  boost::mutex::scoped_lock lock(m_mutex);
   if ( m_channel != -1 )
     return s_playing_channels[m_channel]->get_effect();
   else
@@ -240,11 +241,15 @@ bear::audio::sound_effect bear::audio::sdl_sample::get_effect() const
  */
 void bear::audio::sdl_sample::set_effect( const sound_effect& effect )
 {
-  m_effect = effect;
-
-  if ( m_channel != -1 )
+  int channel = -1;
+  {
+    boost::mutex::scoped_lock lock(m_mutex);
+    m_effect = effect;
+    channel = m_channel;
+  }
+  if ( channel != -1 )
     {
-      if ( !Mix_UnregisterAllEffects(m_channel) )
+      if ( !Mix_UnregisterAllEffects(channel) )
         claw::logger << claw::log_warning << "sdl_sample::set_effect(): "
                      << Mix_GetError() << std::endl;
 
@@ -455,34 +460,42 @@ void bear::audio::sdl_sample::inside_play()
  */
 void bear::audio::sdl_sample::inside_set_effect()
 {
-  CLAW_PRECOND( m_channel >= 0 );
-  CLAW_PRECOND( s_playing_channels[m_channel]->is_empty() == false );
+  int channel = -1;
+  sound_effect effect;
+  {
+    boost::mutex::scoped_lock lock(m_mutex);
+    channel = m_channel;
+    effect = m_effect;
 
-  s_playing_channels[m_channel]->set_effect( m_effect );
+    CLAW_PRECOND( channel >= 0 );
+    CLAW_PRECOND( s_playing_channels[channel]->is_empty() == false );
 
-  if ( m_effect.has_a_position() )
+    s_playing_channels[channel]->set_effect( effect );
+  }
+
+  if ( effect.has_a_position() )
     {
       int ok;
       ok = Mix_RegisterEffect
-        ( m_channel, distance_tone_down, NULL, s_playing_channels[m_channel] );
+        ( channel, distance_tone_down, NULL, s_playing_channels[channel] );
 
       if (!ok)
         claw::logger << claw::log_warning << "position effect distance: "
                      << Mix_GetError() << std::endl;
 
       ok = Mix_RegisterEffect
-        ( m_channel, balance, NULL, s_playing_channels[m_channel] );
+        ( channel, balance, NULL, s_playing_channels[channel] );
 
       if (!ok)
         claw::logger << claw::log_warning << "position effect balance: "
                      << Mix_GetError() << std::endl;
     }
 
-  if ( m_effect.get_volume() != 1 )
+  if ( effect.get_volume() != 1 )
     {
       int ok;
       ok = Mix_RegisterEffect
-        ( m_channel, volume, NULL, s_playing_channels[m_channel] );
+        ( channel, volume, NULL, s_playing_channels[channel] );
 
       if (!ok)
         claw::logger << claw::log_warning << "volume effect: "
